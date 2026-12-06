@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tag Force 1 — Editor de Decks</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">TAG FORCE 1 US · ULUS10136</p>
+        <h1>Deck editor</h1>
+      </div>
+      <div class="top-actions">
+        <label class="button secondary" for="game-iso">Importar ISO Tag Force 1</label>
+        <input id="game-iso" type="file" accept=".iso,application/octet-stream" hidden>
+        <label class="button secondary" for="deck-folder">Importar decks YDK</label>
+        <input id="deck-folder" type="file" webkitdirectory multiple hidden>
+        <button id="export-button" class="button primary" disabled>Exportar deck YDK</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="save-toolbar" aria-label="Edição do save Tag Force 1">
+        <label class="file-control">
+          <span>Importar pasta do save (DATA0 + DLC)</span>
+          <input id="save-folder" type="file" webkitdirectory multiple>
+        </label>
+        <div class="save-banlist-control">
+          <label class="file-control save-ygl-control">
+            <span>Banlist ativa</span>
+            <select id="save-ygl-select" disabled>
+              <option value="default">Default Settings</option>
+              <option value="custom">Lista importada/editada</option>
+            </select>
+          </label>
+          <button id="edit-banlist" class="button secondary small" type="button">Criar/editar lista</button>
+        </div>
+        <button id="save-backup-button" class="button secondary small" type="button" disabled>Baixar backup original</button>
+        <button id="save-export-button" class="button primary small" type="button" disabled>Baixar DATA0 editado</button>
+        <small>O DATA0 deve estar descriptografado (EncryptSave = False em [SystemParam]). A pasta é lida sem alterações: DATA0, cartas YGC, decks YGR e banlists YGL.</small>
+        <div id="import-status" class="import-status" role="status" aria-live="polite">Importe o ISO Tag Force 1 para carregar cartas e receitas de deck.</div>
+      </section>
+
+      <section class="filter-summary-bar" aria-label="Filtros ativos do catálogo">
+        <button id="toggle-card-filters" class="button secondary small" type="button" aria-expanded="false" aria-controls="filter-sidebar">Filtros</button>
+        <div id="filter-summary" class="filter-summary" aria-live="polite">Sem filtros ativos</div>
+        <button id="clear-card-filters" class="button secondary small clear-filters" type="button">Limpar filtros</button>
+      </section>
+
+      <aside id="filter-sidebar" class="filter-sidebar" aria-label="Filtros do catálogo" hidden>
+        <div class="filter-sidebar-heading">
+          <h2>Filtros do catálogo</h2>
+          <button id="close-card-filters" class="button secondary small" type="button">Fechar</button>
+        </div>
+        <div class="card-filters">
+          <label class="filter-control">
+            <span>Nome ou código</span>
+            <input id="card-search" class="search" type="search" placeholder="Pesquisar carta">
+          </label>
+          <label class="filter-control">
+            <span>Texto do efeito</span>
+            <input id="card-effect-search" class="search effect-search" type="search" placeholder="Pesquisar efeito">
+          </label>
+          <label class="filter-control">
+            <span>Tipo</span>
+            <select id="card-filter-kind">
+              <option value="">Todos</option>
+              <option value="monster">Monstro</option>
+              <option value="spell">Magia</option>
+              <option value="trap">Armadilha</option>
+            </select>
+          </label>
+          <label class="filter-control">
+            <span>Categoria</span>
+            <select id="card-filter-category"><option value="">Todas</option></select>
+          </label>
+          <label class="filter-control">
+            <span>Atributo</span>
+            <select id="card-filter-attribute"><option value="">Todos</option></select>
+          </label>
+          <label class="filter-control">
+            <span>Raça / família</span>
+            <select id="card-filter-race"><option value="">Todas</option></select>
+          </label>
+          <label class="filter-control">
+            <span>Nível</span>
+            <select id="card-filter-level"><option value="">Todos</option></select>
+          </label>
+          <label class="filter-control">
+            <span>Ordenar</span>
+            <select id="card-sort">
+              <option value="name">Nome (A–Z)</option>
+              <option value="atk-desc">ATK (maior para menor)</option>
+              <option value="atk-asc">ATK (menor para maior)</option>
+              <option value="def-desc">DEF (maior para menor)</option>
+              <option value="def-asc">DEF (menor para maior)</option>
+            </select>
+          </label>
+        </div>
+      </aside>
+
+      <section class="deck-overview panel">
+        <div class="panel-heading editor-heading">
+          <div>
+            <p id="duelist-label" class="eyebrow">DECK SELECIONADO</p>
+            <h2 id="deck-title">Abra uma pasta de decks</h2>
+          </div>
+          <button id="reset-button" class="button secondary small" disabled>Reverter</button>
+        </div>
+        <div id="validation" class="validation">Selecione um deck para ver as validações.</div>
+        <div class="validation-actions" hidden>
+          <button id="remove-copy-limit-violations" class="button secondary small" type="button" disabled>
+            Remover cópias acima do limite
+          </button>
+          <button id="remove-copy-limit-violations-all" class="button secondary small" type="button" disabled>
+            Corrigir todos os decks carregados
+          </button>
+        </div>
+      </section>
+
+      <dialog id="banlist-dialog" class="banlist-dialog" aria-labelledby="banlist-title">
+        <div class="banlist-dialog-heading">
+          <div>
+            <p class="eyebrow">LISTA PERSONALIZADA</p>
+            <h2 id="banlist-title">Banidas e limitadas</h2>
+          </div>
+          <button id="close-banlist" class="button secondary small" type="button">Fechar</button>
+        </div>
+        <p class="banlist-help">Busque cartas para adicionar e escolha o limite: 0 proibida, 1 limitada, 2 semi-limitada ou 3 ilimitada. Uma lista YGL carregada ou editada também pode ser aplicada ao DATA0 ao exportá-lo.</p>
+        <label class="file-control banlist-name-control">
+          <span>Nome da lista no jogo</span>
+          <input id="banlist-name" type="text" maxlength="63" value="Lista personalizada">
+        </label>
+        <div class="banlist-columns">
+          <section class="banlist-column">
+            <h3>Adicionar carta</h3>
+            <input id="banlist-search" class="search" type="search" placeholder="Pesquisar nome ou ID">
+            <div id="banlist-search-results" class="banlist-scroll empty-state">Importe o ISO Tag Force 1 para pesquisar cartas.</div>
+          </section>
+          <section class="banlist-column">
+            <h3>Na lista <span id="banlist-count" class="count-pill">0</span></h3>
+            <div id="banlist-entries" class="banlist-scroll empty-state">Nenhuma restrição adicionada.</div>
+          </section>
+        </div>
+        <div class="banlist-dialog-footer">
+          <small>IDs internos são exportados como <code>internal:ID</code>.</small>
+          <div class="banlist-export-actions">
+            <button id="export-banlist" class="button secondary small" type="button">Baixar CSV</button>
+            <button id="export-ygl" class="button primary small" type="button" disabled>Baixar YGL do jogo</button>
+          </div>
+        </div>
+      </dialog>
+
+      <section class="workspace">
+        <aside class="panel deck-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">RECEITAS DO JOGO E YDK</p>
+              <h2>Biblioteca</h2>
+            </div>
+            <span id="deck-count" class="count-pill">0</span>
+          </div>
+          <input id="deck-search" class="search" type="search" placeholder="Pesquisar duelista ou deck">
+          <div id="deck-list" class="deck-list empty-state">Importe o ISO Tag Force 1 para carregar as receitas de deck.</div>
+        </aside>
+
+        <section class="panel deck-section-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">DECK PRINCIPAL</p>
+              <h2>Principal <span id="main-count" class="count-pill">0</span></h2>
+            </div>
+          </div>
+          <div id="main-cards" class="deck-cards empty-state">Selecione um deck para ver as cartas.</div>
+        </section>
+
+        <section class="panel deck-section-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">EXTRA DECK</p>
+              <h2>Fusion <span id="extra-count" class="count-pill">0</span></h2>
+            </div>
+          </div>
+          <div id="extra-cards" class="deck-cards empty-state">Selecione um deck para ver as cartas.</div>
+        </section>
+
+        <section class="panel deck-section-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">SIDE DECK</p>
+              <h2>Side <span id="side-count" class="count-pill">0</span></h2>
+            </div>
+          </div>
+          <div id="side-cards" class="deck-cards empty-state">Selecione um deck para ver as cartas.</div>
+        </section>
+
+        <aside class="panel card-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">CARTAS DISPONÍVEIS</p>
+              <h2>Catálogo</h2>
+            </div>
+            <span id="card-count" class="count-pill">0</span>
+          </div>
+          <div id="card-list" class="card-list empty-state">Importe o ISO Tag Force 1 ou uma pasta de decks YDK.</div>
+        </aside>
+      </section>
+    </main>
+    <div id="card-tooltip" class="card-tooltip" role="tooltip" aria-hidden="true" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
